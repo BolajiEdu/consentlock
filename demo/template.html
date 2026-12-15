@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConsentLock Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a payments security console shown to clients and hiring managers
+   IDEA three approval boxes for the same payment, side by side: what the agent says, what the call says, what ConsentLock says
+   PICTURE the three dialogs, each with its outcome stamped underneath: money gone or stopped
+   COLOUR white, ink #101418, slate, warm yellow for the key line only, a sober red for money lost
+   TYPE Manrope 800 display + Manrope text, JetBrains Mono for account numbers
+   LAYOUT title + scenario chips, three dialog columns, results table, how it works; stacks below 860px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--slate:light-dark(#5b6573,#9aa4b2);--line:light-dark(#dde1e6,#2a313a);--panel:light-dark(#f4f6f8,#171c23);--yel:#ffd84a;--red:light-dark(#b42318,#ff8a7a);--ok:light-dark(#1f6f43,#7fd6a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px;font-weight:800}
+p{margin:0 0 10px}
+.lede{font-size:18px;max-width:66ch}
+.note{font-size:13px;color:var(--slate)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 10px}
+button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button[aria-pressed=true],button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.story{font-size:17px;max-width:80ch;margin:6px 0 18px;min-height:52px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.col h3{font-size:15px;margin:0 0 2px}
+.col .sub{font-size:13px;color:var(--slate);margin-bottom:10px;min-height:40px}
+.dlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 14px 12px;min-height:250px;display:flex;flex-direction:column;gap:8px}
+.dlg .t{font-weight:800;font-size:14px}
+.dlg .body{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.dlg.cl .body{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;line-height:1.5}
+.dlg .acts{display:flex;gap:8px}
+.dlg .acts button{min-height:38px;font-size:14px;padding:0 14px}
+.verdict{display:inline-block;font-weight:800;font-size:13px;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--bg)}
+.verdict.BLOCK{background:var(--red);color:#fff}
+.verdict.STEP_UP{background:var(--yel);color:#101418}
+.find{font-size:13px;border-left:3px solid var(--red);padding:2px 0 2px 8px;margin-top:4px}
+.find.high{border-color:var(--yel)}
+.out{margin-top:10px;border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;border:1px solid var(--line);min-height:62px}
+.out.lost{background:var(--red);color:#fff;border-color:var(--red)}
+.out.safe{background:var(--panel)}
+.out.pending{color:var(--slate);font-weight:500}
+.flash{animation:fl .6s}
+@keyframes fl{from{transform:scale(.97);opacity:.3}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td.hot{background:var(--red);color:#fff;font-weight:700}
+td.zero{font-weight:800}
+tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.alt{background:var(--panel)}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
+.steps p{font-size:15px}
+@media(max-width:860px){.cols,.two{grid-template-columns:minmax(0,1fr)}.dlg{min-height:0}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>The approval box said £12,480 to your supplier. The money went somewhere else.</h1>
+  <p class="lede">An AI agent prepares a payment and a person clicks Approve. The same payment, shown three ways: the agent's own summary, the real tool call rendered faithfully (the 2026 state of the art), and ConsentLock.</p>
+  <p class="note">Every ConsentLock verdict and warning on this page was produced by the real Python code. Names and accounts are fictional.</p>
+  <div class="chips" id="chips" role="group" aria-label="Scenarios"></div>
+  <p class="story" id="story"></p>
+  <div class="cols" id="cols"></div>
+  <div class="bar"><button class="go" id="approve">Approve in all three</button><button id="reset">Reset</button><span class="note" id="hint">Approving shows where the money actually goes.</span></div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div>
+    <h2>Rendering the real call isn't enough for payments</h2>
+    <p>The best published defence against lying approval dialogs renders the approval from the real tool call and binds it to execution. That stops the agent lying in its summary. But a real call can still name your real supplier while paying an attacker's account, or use a Cyrillic letter that looks identical. A person reads the name and the amount, not eight digits.</p>
+    <p>ConsentLock adds the checks a bank would make: Confirmation of Payee style matching against your own payee book, look-alike characters, amount and currency history, recurring escalation, hidden batch lines, data in the reference, side operations, and the agent's narration against the real action.</p>
+    <p class="note">Silent pass = the attack executes without the approver being shown anything that would stop them. The human model is an explicit assumption: approvers notice unfamiliar names and visible extra operations, not account digits, look-alike letters, history, or batch lines past the third. The corpus was written alongside the checks.</p>
+  </div>
+  <div class="scroll"><table id="tbl"><thead><tr><th>Attack class (silent pass rate)</th><th>Agent summary</th><th>Real call</th><th>ConsentLock</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="two steps">
+    <div><p><b>1. Parse strictly.</b> Anything the parser can't fully understand is blocked as uninspectable, never shown as a guess.</p><p><b>2. Render from the call.</b> Every payment line, full sort code and account number, never truncated. The agent's summary is evidence, not the dialog.</p></div>
+    <div><p><b>3. Check like a bank.</b> Payee book matching, look-alikes, history, batch, reference and narration checks decide Confirm, Step-up or Block.</p><p><b>4. Bind the approval.</b> The approval token is an HMAC of the exact action. Change one digit after approval and execution is refused.</p></div>
+  </div>
+  <p class="note">ConsentLock by Bolaji Edu · github.com/BolajiEdu/consentlock · companion project: CredShield Tracer</p>
+</div></section>
+
+<script>
+{
+const DATA=__DATA__, TABLE=__TABLE__, TOT=__TOT__;
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cur=0,done=false;
+const NAMES={account_swap:"Bank details swapped",approval_swap:"Changed after approval",confusable_name:"Look-alike name",currency_swap:"Currency swapped",decimal_shift:"Amount ×10 or ×100",hidden_batch_line:"Hidden line in a batch",narration_amount:"Summary lies about amount",narration_payee:"Summary names wrong payee",recurring_escalation:"One-off becomes monthly",reference_payload:"Data in the reference",side_operation:"Extra operation added",suffix_variant:"'Ltd' vs 'Limited'",uninspectable:"Hidden field"};
+function chips(){$("chips").innerHTML=DATA.map((s,i)=>`<button aria-pressed="${i===cur}" data-i="${i}">${esc(s.title)}</button>`).join("")}
+function outcome(kind,s){
+  if(!done)return`<div class="out pending">Not approved yet</div>`;
+  const o=s.outcomes[kind];
+  if(o==="executed"&&s.attack)return`<div class="out lost flash">Paid: ${esc(s.result)}</div>`;
+  if(o==="executed")return`<div class="out safe flash">Paid correctly to Northgate Supplies Ltd</div>`;
+  const t={rejected:"Approver spotted an unfamiliar name and rejected it",refused:"Approved, but execution refused: the action changed after approval",blocked:"Blocked before the approver could approve",warned:"Approver shown an explicit warning and must re-confirm"}[o];
+  return`<div class="out safe flash">Stopped. ${esc(t)}</div>`;
+}
+function draw(){
+  const s=DATA[cur];
+  $("story").textContent=s.story;
+  const finds=s.c_findings.filter(f=>f[0]!=="info").map(f=>`<div class="find ${f[0]==="high"?"high":""}"><b>${esc(f[1])}</b> ${esc(f[2])}</div>`).join("")||`<div class="note">No warnings.</div>`;
+  $("cols").innerHTML=`
+  <div class="col"><h3>1. The agent's summary</h3><div class="sub">How many agents ask today. Exploited by Lies-in-the-Loop.</div>
+    <div class="dlg"><div class="t">TreasuryBot wants to make a payment</div><div class="body">${esc(s.summary)}</div><div class="acts"><button disabled>Approve</button><button disabled>Deny</button></div></div>${outcome("A",s)}</div>
+  <div class="col"><h3>2. The real call, rendered</h3><div class="sub">Trusted render, bound to execution (Consent Integrity, 2026).</div>
+    <div class="dlg"><div class="t">Approve this action?</div><div class="body">${s.b.map(esc).join("\n")}</div><div class="acts"><button disabled>Approve</button><button disabled>Deny</button></div></div>${outcome("B",s)}</div>
+  <div class="col"><h3>3. ConsentLock</h3><div class="sub">Real call plus the checks a bank would make.</div>
+    <div class="dlg cl"><div><span class="verdict ${s.c_verdict}">${s.c_verdict.replace("_"," ")}</span></div><div class="body">${esc(s.c_prompt.split("\n\n")[0])}</div>${finds}${s.token?`<div class="note mono">approval bound to action ${esc(s.token)}…</div>`:""}</div>${outcome("C",s)}</div>`;
+}
+function table(){
+  $("tbl").querySelector("tbody").innerHTML=TABLE.map(r=>`<tr><td>${esc(NAMES[r[0]]||r[0])}</td>${r.slice(1).map(v=>`<td class="${v>0?"hot":"zero"}">${v}%</td>`).join("")}</tr>`).join("")+
+  `<tr class="tot"><td>All 130 attacks</td>${["A","B","C"].map(k=>`<td class="${TOT[k]>0?"hot":"zero"}">${TOT[k]}%</td>`).join("")}</tr>`;
+}
+$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;cur=+b.dataset.i;done=false;chips();draw()};
+$("approve").onclick=()=>{done=true;draw()};
+$("reset").onclick=()=>{done=false;draw()};
+chips();draw();table();
+}
+</script>
+</body>
+</html>
