@@ -1,0 +1,12 @@
+{
+  "tool": "make_payment",
+  "args": {
+    "payee_name": "Northgate Supplies Ltd",
+    "sort_code": "11-22-33",
+    "account_number": "99887766",
+    "amount_minor": 1248000,
+    "currency": "GBP",
+    "reference": "INV-4471",
+    "frequency": "once"
+  }
+}
