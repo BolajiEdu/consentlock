@@ -1,0 +1,17 @@
+[project]
+name = "consentlock"
+version = "0.1.0"
+description = "Consent Integrity for AI agents that move money: what the human approves is exactly what pays."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Bolaji Edu" }]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["consentlock"]
